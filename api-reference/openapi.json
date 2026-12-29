@@ -1,0 +1,4614 @@
+{
+ "openapi": "3.0.1",
+ "info": {
+  "description": "Inventory, customers, rentals, invoice lines, users and the audit log of a fictional equipment-rental firm. Sign in at POST /api/auth/login and send the token as \"Authorization: Bearer <token>\". Errors are application/problem+json (see ApiError).",
+  "title": "Cobblewick Equipment Rental: back office API",
+  "version": "1.0.0"
+ },
+ "servers": [
+  {
+   "url": "/",
+   "description": "The host this document was read from"
+  }
+ ],
+ "security": [
+  {
+   "bearer-jwt": []
+  }
+ ],
+ "paths": {
+  "/api/admin/export": {
+   "get": {
+    "description": "Admin only. Every table in one document: a backup, and the source of the data that the browser demo of the front end starts from.",
+    "operationId": "export_4",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExportResponse"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     }
+    },
+    "summary": "Export all data as JSON",
+    "tags": [
+     "Export"
+    ]
+   }
+  },
+  "/api/audit": {
+   "get": {
+    "description": "Admin only. Every change with who, when, and each field before and after; newest first.",
+    "operationId": "list_5",
+    "parameters": [
+     {
+      "description": "Search in the summary and the username",
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "entityType",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "ITEM",
+        "CUSTOMER",
+        "RENTAL",
+        "USER"
+       ]
+      }
+     },
+     {
+      "in": "query",
+      "name": "entityId",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "format": "int64"
+      }
+     },
+     {
+      "in": "query",
+      "name": "action",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "CREATE",
+        "UPDATE",
+        "DELETE",
+        "PICKUP",
+        "RETURN",
+        "CANCEL"
+       ]
+      }
+     },
+     {
+      "in": "query",
+      "name": "actor",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "description": "Changes on or after this day",
+      "in": "query",
+      "name": "from",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "format": "date"
+      }
+     },
+     {
+      "description": "Changes on or before this day",
+      "in": "query",
+      "name": "to",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "format": "date"
+      }
+     },
+     {
+      "description": "Page number, the first page is 0",
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "format": "int32"
+      }
+     },
+     {
+      "description": "Rows per page, 1 to 100 (default 20)",
+      "in": "query",
+      "name": "size",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "format": "int32"
+      }
+     },
+     {
+      "description": "Sort as field,asc or field,desc",
+      "example": "id,desc",
+      "in": "query",
+      "name": "sort",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PageResponseAuditEntryResponse"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     }
+    },
+    "summary": "List changes",
+    "tags": [
+     "Audit log"
+    ]
+   }
+  },
+  "/api/auth/login": {
+   "post": {
+    "description": "Open to everyone. Answers with a token (JWT) for the Authorization header.",
+    "operationId": "login",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LoginRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokenResponse"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "Wrong username or password"
+     }
+    },
+    "security": [],
+    "summary": "Sign in",
+    "tags": [
+     "Sign-in"
+    ]
+   }
+  },
+  "/api/auth/me": {
+   "get": {
+    "description": "Any signed-in user. The user of the token, with the permissions of the role.",
+    "operationId": "me",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SessionUser"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     }
+    },
+    "summary": "Who am I",
+    "tags": [
+     "Sign-in"
+    ]
+   }
+  },
+  "/api/customers": {
+   "get": {
+    "description": "Any signed-in user. Search, filter, sort and page on the server.",
+    "operationId": "list_3",
+    "parameters": [
+     {
+      "description": "Search in name, email and town",
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "kind",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "COMPANY",
+        "PERSON"
+       ]
+      }
+     },
+     {
+      "description": "Page number, the first page is 0",
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "format": "int32"
+      }
+     },
+     {
+      "description": "Rows per page, 1 to 100 (default 20)",
+      "in": "query",
+      "name": "size",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "format": "int32"
+      }
+     },
+     {
+      "description": "Sort as field,asc or field,desc",
+      "example": "id,desc",
+      "in": "query",
+      "name": "sort",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PageResponseCustomerResponse"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     }
+    },
+    "summary": "List customers",
+    "tags": [
+     "Customers"
+    ]
+   },
+   "post": {
+    "description": "Admin and staff.",
+    "operationId": "create_3",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CustomerRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CustomerResponse"
+        }
+       }
+      },
+      "description": "Created"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     },
+     "409": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The change breaks a rule or clashes with stored data, for example a double booking"
+     }
+    },
+    "summary": "Create a customer",
+    "tags": [
+     "Customers"
+    ]
+   }
+  },
+  "/api/customers/export.csv": {
+   "get": {
+    "description": "Any signed-in user. The filtered, sorted list as a CSV file (at most 5000 rows).",
+    "operationId": "export_3",
+    "parameters": [
+     {
+      "description": "Search in name, email and town",
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "kind",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "COMPANY",
+        "PERSON"
+       ]
+      }
+     },
+     {
+      "description": "Sort as field,asc or field,desc",
+      "in": "query",
+      "name": "sort",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "text/csv": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     }
+    },
+    "summary": "Export customers as CSV",
+    "tags": [
+     "Customers"
+    ]
+   }
+  },
+  "/api/customers/{id}": {
+   "delete": {
+    "description": "Admin only. Refused (409) for a customer who has rentals.",
+    "operationId": "delete_1",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "format": "int64"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No Content"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     },
+     "404": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "There is nothing with this id"
+     },
+     "409": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The change breaks a rule or clashes with stored data, for example a double booking"
+     }
+    },
+    "summary": "Delete a customer",
+    "tags": [
+     "Customers"
+    ]
+   },
+   "get": {
+    "description": "Any signed-in user.",
+    "operationId": "get_3",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "format": "int64"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CustomerResponse"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     },
+     "404": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "There is nothing with this id"
+     }
+    },
+    "summary": "One customer",
+    "tags": [
+     "Customers"
+    ]
+   },
+   "put": {
+    "description": "Admin and staff.",
+    "operationId": "update_3",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "format": "int64"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CustomerRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CustomerResponse"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     },
+     "404": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "There is nothing with this id"
+     },
+     "409": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The change breaks a rule or clashes with stored data, for example a double booking"
+     }
+    },
+    "summary": "Change a customer",
+    "tags": [
+     "Customers"
+    ]
+   }
+  },
+  "/api/dashboard": {
+   "get": {
+    "description": "Any signed-in user. Items out today, overdue returns, utilisation per category over the last 30 days, revenue per week over the last 12 weeks, and the next 7 days; all counted from the stored data.",
+    "operationId": "dashboard",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DashboardResponse"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     }
+    },
+    "summary": "Dashboard numbers",
+    "tags": [
+     "Dashboard"
+    ]
+   }
+  },
+  "/api/invoice-lines": {
+   "get": {
+    "description": "Any signed-in user. One line per rental: booked days, late days, total.",
+    "operationId": "list_4",
+    "parameters": [
+     {
+      "description": "Search in customer name, item name and serial number",
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "OPEN",
+        "FINAL",
+        "VOID"
+       ]
+      }
+     },
+     {
+      "in": "query",
+      "name": "customerId",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "format": "int64"
+      }
+     },
+     {
+      "description": "Invoiced on or after this day",
+      "in": "query",
+      "name": "from",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "format": "date"
+      }
+     },
+     {
+      "description": "Invoiced on or before this day",
+      "in": "query",
+      "name": "to",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "format": "date"
+      }
+     },
+     {
+      "description": "Page number, the first page is 0",
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "format": "int32"
+      }
+     },
+     {
+      "description": "Rows per page, 1 to 100 (default 20)",
+      "in": "query",
+      "name": "size",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "format": "int32"
+      }
+     },
+     {
+      "description": "Sort as field,asc or field,desc",
+      "example": "id,desc",
+      "in": "query",
+      "name": "sort",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PageResponseInvoiceLineResponse"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     }
+    },
+    "summary": "List invoice lines",
+    "tags": [
+     "Invoice lines"
+    ]
+   }
+  },
+  "/api/invoice-lines/export.csv": {
+   "get": {
+    "description": "Any signed-in user. The filtered, sorted list as a CSV file (at most 5000 rows).",
+    "operationId": "export_2",
+    "parameters": [
+     {
+      "description": "Search in customer name, item name and serial number",
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "OPEN",
+        "FINAL",
+        "VOID"
+       ]
+      }
+     },
+     {
+      "in": "query",
+      "name": "customerId",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "format": "int64"
+      }
+     },
+     {
+      "description": "Invoiced on or after this day",
+      "in": "query",
+      "name": "from",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "format": "date"
+      }
+     },
+     {
+      "description": "Invoiced on or before this day",
+      "in": "query",
+      "name": "to",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "format": "date"
+      }
+     },
+     {
+      "description": "Sort as field,asc or field,desc",
+      "in": "query",
+      "name": "sort",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "text/csv": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     }
+    },
+    "summary": "Export invoice lines as CSV",
+    "tags": [
+     "Invoice lines"
+    ]
+   }
+  },
+  "/api/items": {
+   "get": {
+    "description": "Any signed-in user. Search, filter, sort and page on the server.",
+    "operationId": "list_2",
+    "parameters": [
+     {
+      "description": "Search in name and serial number",
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "category",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "EXCAVATION",
+        "ACCESS",
+        "POWER_TOOLS",
+        "GENERATORS",
+        "COMPACTION",
+        "CONCRETE",
+        "LANDSCAPING",
+        "LIFTING"
+       ]
+      }
+     },
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "AVAILABLE",
+        "RENTED",
+        "IN_REPAIR"
+       ]
+      }
+     },
+     {
+      "in": "query",
+      "name": "location",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "NORTHGATE",
+        "HARBOUR_YARD",
+        "MILL_LANE"
+       ]
+      }
+     },
+     {
+      "in": "query",
+      "name": "condition",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "NEW",
+        "GOOD",
+        "FAIR",
+        "WORN",
+        "DAMAGED"
+       ]
+      }
+     },
+     {
+      "description": "Page number, the first page is 0",
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "format": "int32"
+      }
+     },
+     {
+      "description": "Rows per page, 1 to 100 (default 20)",
+      "in": "query",
+      "name": "size",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "format": "int32"
+      }
+     },
+     {
+      "description": "Sort as field,asc or field,desc",
+      "example": "id,desc",
+      "in": "query",
+      "name": "sort",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PageResponseItemResponse"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     }
+    },
+    "summary": "List items",
+    "tags": [
+     "Inventory"
+    ]
+   },
+   "post": {
+    "description": "Admin only.",
+    "operationId": "create_2",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ItemRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ItemResponse"
+        }
+       }
+      },
+      "description": "Created"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     },
+     "409": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The change breaks a rule or clashes with stored data, for example a double booking"
+     }
+    },
+    "summary": "Create an item",
+    "tags": [
+     "Inventory"
+    ]
+   }
+  },
+  "/api/items/export.csv": {
+   "get": {
+    "description": "Any signed-in user. The filtered, sorted list as a CSV file (at most 5000 rows).",
+    "operationId": "export_1",
+    "parameters": [
+     {
+      "description": "Search in name and serial number",
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "category",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "EXCAVATION",
+        "ACCESS",
+        "POWER_TOOLS",
+        "GENERATORS",
+        "COMPACTION",
+        "CONCRETE",
+        "LANDSCAPING",
+        "LIFTING"
+       ]
+      }
+     },
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "AVAILABLE",
+        "RENTED",
+        "IN_REPAIR"
+       ]
+      }
+     },
+     {
+      "in": "query",
+      "name": "location",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "NORTHGATE",
+        "HARBOUR_YARD",
+        "MILL_LANE"
+       ]
+      }
+     },
+     {
+      "in": "query",
+      "name": "condition",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "NEW",
+        "GOOD",
+        "FAIR",
+        "WORN",
+        "DAMAGED"
+       ]
+      }
+     },
+     {
+      "description": "Sort as field,asc or field,desc",
+      "in": "query",
+      "name": "sort",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "text/csv": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     }
+    },
+    "summary": "Export items as CSV",
+    "tags": [
+     "Inventory"
+    ]
+   }
+  },
+  "/api/items/{id}": {
+   "delete": {
+    "description": "Admin only. Refused (409) for an item that has rentals.",
+    "operationId": "delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "format": "int64"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No Content"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     },
+     "404": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "There is nothing with this id"
+     },
+     "409": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The change breaks a rule or clashes with stored data, for example a double booking"
+     }
+    },
+    "summary": "Delete an item",
+    "tags": [
+     "Inventory"
+    ]
+   },
+   "get": {
+    "description": "Any signed-in user.",
+    "operationId": "get_2",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "format": "int64"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ItemResponse"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     },
+     "404": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "There is nothing with this id"
+     }
+    },
+    "summary": "One item",
+    "tags": [
+     "Inventory"
+    ]
+   },
+   "put": {
+    "description": "Admin only. Also sends an item to repair and takes it back into service.",
+    "operationId": "update_2",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "format": "int64"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ItemRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ItemResponse"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     },
+     "404": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "There is nothing with this id"
+     },
+     "409": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The change breaks a rule or clashes with stored data, for example a double booking"
+     }
+    },
+    "summary": "Change an item",
+    "tags": [
+     "Inventory"
+    ]
+   }
+  },
+  "/api/meta": {
+   "get": {
+    "description": "Any signed-in user. Categories, locations, conditions, statuses, what each role may do, and today's date as the server sees it.",
+    "operationId": "meta",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MetaResponse"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     }
+    },
+    "summary": "Lists and rules",
+    "tags": [
+     "Dashboard"
+    ]
+   }
+  },
+  "/api/rentals": {
+   "get": {
+    "description": "Any signed-in user. Search, filter (status, item, customer, dates, overdue), sort and page on the server.",
+    "operationId": "list_1",
+    "parameters": [
+     {
+      "description": "Search in item name, serial number and customer name",
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "RESERVED",
+        "ACTIVE",
+        "RETURNED",
+        "CANCELLED"
+       ]
+      }
+     },
+     {
+      "in": "query",
+      "name": "itemId",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "format": "int64"
+      }
+     },
+     {
+      "in": "query",
+      "name": "customerId",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "format": "int64"
+      }
+     },
+     {
+      "description": "Rentals that still run on or after this day",
+      "in": "query",
+      "name": "from",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "format": "date"
+      }
+     },
+     {
+      "description": "Rentals that start on or before this day",
+      "in": "query",
+      "name": "to",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "format": "date"
+      }
+     },
+     {
+      "description": "true: only rentals that are out past their return date; false: all others",
+      "in": "query",
+      "name": "overdue",
+      "required": false,
+      "schema": {
+       "type": "boolean"
+      }
+     },
+     {
+      "description": "Page number, the first page is 0",
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "format": "int32"
+      }
+     },
+     {
+      "description": "Rows per page, 1 to 100 (default 20)",
+      "in": "query",
+      "name": "size",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "format": "int32"
+      }
+     },
+     {
+      "description": "Sort as field,asc or field,desc",
+      "example": "id,desc",
+      "in": "query",
+      "name": "sort",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PageResponseRentalResponse"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     }
+    },
+    "summary": "List rentals",
+    "tags": [
+     "Rentals"
+    ]
+   },
+   "post": {
+    "description": "Admin and staff. Refused (409) when an open rental (reserved or out) already holds the item on one of the days, also when two requests arrive at the same moment: the item's row is locked while its calendar is checked. A returned or cancelled rental holds nothing.",
+    "operationId": "create_1",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RentalRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RentalResponse"
+        }
+       }
+      },
+      "description": "Created"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     },
+     "409": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The change breaks a rule or clashes with stored data, for example a double booking"
+     }
+    },
+    "summary": "Book an item",
+    "tags": [
+     "Rentals"
+    ]
+   }
+  },
+  "/api/rentals/availability": {
+   "get": {
+    "description": "Any signed-in user. For the booking form: the items that match the search, each with whether a booking from 'from' to 'to' (both days included) would be accepted, the rental that holds the item if not, and the first day from which it is free for as many days.",
+    "operationId": "availability",
+    "parameters": [
+     {
+      "description": "Search in item name and serial number",
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "description": "The first day wanted",
+      "in": "query",
+      "name": "from",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date"
+      }
+     },
+     {
+      "description": "The last day wanted, included",
+      "in": "query",
+      "name": "to",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date"
+      }
+     },
+     {
+      "description": "Page number, the first page is 0",
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "format": "int32"
+      }
+     },
+     {
+      "description": "Rows per page, 1 to 100 (default 20)",
+      "in": "query",
+      "name": "size",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "format": "int32"
+      }
+     },
+     {
+      "description": "Sort as field,asc or field,desc",
+      "example": "id,desc",
+      "in": "query",
+      "name": "sort",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PageResponseAvailabilityResponse"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     }
+    },
+    "summary": "Which items are free on these days",
+    "tags": [
+     "Rentals"
+    ]
+   }
+  },
+  "/api/rentals/export.csv": {
+   "get": {
+    "description": "Any signed-in user. The filtered, sorted list as a CSV file (at most 5000 rows).",
+    "operationId": "export",
+    "parameters": [
+     {
+      "description": "Search in item name, serial number and customer name",
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "RESERVED",
+        "ACTIVE",
+        "RETURNED",
+        "CANCELLED"
+       ]
+      }
+     },
+     {
+      "in": "query",
+      "name": "itemId",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "format": "int64"
+      }
+     },
+     {
+      "in": "query",
+      "name": "customerId",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "format": "int64"
+      }
+     },
+     {
+      "description": "Rentals that still run on or after this day",
+      "in": "query",
+      "name": "from",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "format": "date"
+      }
+     },
+     {
+      "description": "Rentals that start on or before this day",
+      "in": "query",
+      "name": "to",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "format": "date"
+      }
+     },
+     {
+      "description": "true: only rentals that are out past their return date; false: all others",
+      "in": "query",
+      "name": "overdue",
+      "required": false,
+      "schema": {
+       "type": "boolean"
+      }
+     },
+     {
+      "description": "Sort as field,asc or field,desc",
+      "in": "query",
+      "name": "sort",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "text/csv": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     }
+    },
+    "summary": "Export rentals as CSV",
+    "tags": [
+     "Rentals"
+    ]
+   }
+  },
+  "/api/rentals/{id}": {
+   "get": {
+    "description": "Any signed-in user.",
+    "operationId": "get_1",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "format": "int64"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RentalResponse"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     },
+     "404": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "There is nothing with this id"
+     }
+    },
+    "summary": "One rental",
+    "tags": [
+     "Rentals"
+    ]
+   },
+   "put": {
+    "description": "Admin and staff. Dates, deposit and notes of a rental that is reserved or out; the same double-booking check as for a new rental.",
+    "operationId": "update_1",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "format": "int64"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RentalUpdateRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RentalResponse"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     },
+     "404": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "There is nothing with this id"
+     },
+     "409": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The change breaks a rule or clashes with stored data, for example a double booking"
+     }
+    },
+    "summary": "Change a rental",
+    "tags": [
+     "Rentals"
+    ]
+   }
+  },
+  "/api/rentals/{id}/cancel": {
+   "post": {
+    "description": "Admin and staff. Only before the pick-up; the invoice line becomes VOID.",
+    "operationId": "cancel",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "format": "int64"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RentalResponse"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     },
+     "404": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "There is nothing with this id"
+     },
+     "409": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The change breaks a rule or clashes with stored data, for example a double booking"
+     }
+    },
+    "summary": "Cancel a reservation",
+    "tags": [
+     "Rentals"
+    ]
+   }
+  },
+  "/api/rentals/{id}/pickup": {
+   "post": {
+    "description": "Admin and staff. The rental becomes ACTIVE, the item RENTED.",
+    "operationId": "pickUp",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "format": "int64"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RentalResponse"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     },
+     "404": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "There is nothing with this id"
+     },
+     "409": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The change breaks a rule or clashes with stored data, for example a double booking"
+     }
+    },
+    "summary": "Record the pick-up",
+    "tags": [
+     "Rentals"
+    ]
+   }
+  },
+  "/api/rentals/{id}/return": {
+   "post": {
+    "description": "Admin and staff. Takes the condition of the item; counts late days, closes the invoice line, frees the item (or sends it to repair when it came back damaged).",
+    "operationId": "giveBack",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "format": "int64"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReturnRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RentalResponse"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     },
+     "404": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "There is nothing with this id"
+     },
+     "409": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The change breaks a rule or clashes with stored data, for example a double booking"
+     }
+    },
+    "summary": "Record the return",
+    "tags": [
+     "Rentals"
+    ]
+   }
+  },
+  "/api/users": {
+   "get": {
+    "description": "Admin only. Search in username and name; filter by role and active.",
+    "operationId": "list",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "role",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "ADMIN",
+        "STAFF",
+        "VIEWER"
+       ]
+      }
+     },
+     {
+      "in": "query",
+      "name": "active",
+      "required": false,
+      "schema": {
+       "type": "boolean"
+      }
+     },
+     {
+      "description": "Page number, the first page is 0",
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "format": "int32"
+      }
+     },
+     {
+      "description": "Rows per page, 1 to 100 (default 20)",
+      "in": "query",
+      "name": "size",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "format": "int32"
+      }
+     },
+     {
+      "description": "Sort as field,asc or field,desc",
+      "example": "id,desc",
+      "in": "query",
+      "name": "sort",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PageResponseUserResponse"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     }
+    },
+    "summary": "List users",
+    "tags": [
+     "Users"
+    ]
+   },
+   "post": {
+    "description": "Admin only.",
+    "operationId": "create",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UserCreateRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserResponse"
+        }
+       }
+      },
+      "description": "Created"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     },
+     "409": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The change breaks a rule or clashes with stored data, for example a double booking"
+     }
+    },
+    "summary": "Create a user",
+    "tags": [
+     "Users"
+    ]
+   }
+  },
+  "/api/users/{id}": {
+   "get": {
+    "description": "Admin only.",
+    "operationId": "get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "format": "int64"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserResponse"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     },
+     "404": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "There is nothing with this id"
+     }
+    },
+    "summary": "One user",
+    "tags": [
+     "Users"
+    ]
+   },
+   "put": {
+    "description": "Admin only. Name, role, active, and a new password if one is sent. Nobody can change their own role or switch themselves off.",
+    "operationId": "update",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "format": "int64"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UserUpdateRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserResponse"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "400": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "A field or parameter is missing or wrong; \"errors\" names each one"
+     },
+     "401": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "No token, or one that is no longer valid"
+     },
+     "403": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The role of the signed-in user may not do this"
+     },
+     "404": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "There is nothing with this id"
+     },
+     "409": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      },
+      "description": "The change breaks a rule or clashes with stored data, for example a double booking"
+     }
+    },
+    "summary": "Change a user",
+    "tags": [
+     "Users"
+    ]
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "AgendaEntry": {
+    "required": [
+     "customerName",
+     "itemName",
+     "rentalId"
+    ],
+    "type": "object",
+    "properties": {
+     "customerName": {
+      "type": "string"
+     },
+     "itemName": {
+      "type": "string"
+     },
+     "rentalId": {
+      "type": "integer",
+      "format": "int64"
+     }
+    }
+   },
+   "ApiError": {
+    "required": [
+     "detail",
+     "errors",
+     "status",
+     "title"
+    ],
+    "type": "object",
+    "properties": {
+     "detail": {
+      "type": "string"
+     },
+     "errors": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/FieldProblem"
+      }
+     },
+     "status": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "title": {
+      "type": "string"
+     }
+    }
+   },
+   "AuditEntryResponse": {
+    "required": [
+     "action",
+     "actor",
+     "changes",
+     "entityId",
+     "entityType",
+     "happenedAt",
+     "id",
+     "summary"
+    ],
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "CREATE",
+       "UPDATE",
+       "DELETE",
+       "PICKUP",
+       "RETURN",
+       "CANCEL"
+      ]
+     },
+     "actor": {
+      "type": "string"
+     },
+     "changes": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Change"
+      }
+     },
+     "entityId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "entityType": {
+      "type": "string",
+      "enum": [
+       "ITEM",
+       "CUSTOMER",
+       "RENTAL",
+       "USER"
+      ]
+     },
+     "happenedAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "id": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "summary": {
+      "type": "string"
+     }
+    }
+   },
+   "AvailabilityResponse": {
+    "required": [
+     "dailyRate",
+     "free",
+     "heldBy",
+     "itemId",
+     "name",
+     "outLate",
+     "serialNumber",
+     "status"
+    ],
+    "type": "object",
+    "properties": {
+     "dailyRate": {
+      "type": "number"
+     },
+     "free": {
+      "type": "boolean",
+      "description": "A booking of these days would be accepted"
+     },
+     "freeFrom": {
+      "type": "string",
+      "description": "The first day from which the item is free for as many days; not given for an item in repair",
+      "format": "date",
+      "nullable": true
+     },
+     "heldBy": {
+      "$ref": "#/components/schemas/Holder"
+     },
+     "itemId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "name": {
+      "type": "string"
+     },
+     "outLate": {
+      "type": "boolean",
+      "description": "Out on a rental whose return day has passed: free on the calendar, not yet back on the shelf"
+     },
+     "serialNumber": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "AVAILABLE",
+       "RENTED",
+       "IN_REPAIR"
+      ]
+     }
+    }
+   },
+   "CategoryUtilisation": {
+    "required": [
+     "capacityDays",
+     "category",
+     "items",
+     "label",
+     "rentedDays",
+     "utilisationPct"
+    ],
+    "type": "object",
+    "properties": {
+     "capacityDays": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "EXCAVATION",
+       "ACCESS",
+       "POWER_TOOLS",
+       "GENERATORS",
+       "COMPACTION",
+       "CONCRETE",
+       "LANDSCAPING",
+       "LIFTING"
+      ]
+     },
+     "items": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "label": {
+      "type": "string"
+     },
+     "rentedDays": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "utilisationPct": {
+      "type": "number",
+      "format": "double"
+     }
+    }
+   },
+   "Change": {
+    "required": [
+     "field"
+    ],
+    "type": "object",
+    "properties": {
+     "after": {
+      "type": "string",
+      "nullable": true
+     },
+     "before": {
+      "type": "string",
+      "nullable": true
+     },
+     "field": {
+      "type": "string"
+     }
+    }
+   },
+   "CustomerRequest": {
+    "required": [
+     "email",
+     "kind",
+     "name"
+    ],
+    "type": "object",
+    "properties": {
+     "email": {
+      "maxLength": 160,
+      "minLength": 0,
+      "pattern": "^\\s*$|^\\s*[^@\\s]+@[^@\\s]+\\.[^@\\s]+\\s*$",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "COMPANY",
+       "PERSON"
+      ]
+     },
+     "name": {
+      "maxLength": 120,
+      "minLength": 0,
+      "type": "string"
+     },
+     "notes": {
+      "maxLength": 500,
+      "minLength": 0,
+      "type": "string",
+      "nullable": true
+     },
+     "town": {
+      "maxLength": 80,
+      "minLength": 0,
+      "type": "string",
+      "nullable": true
+     }
+    }
+   },
+   "CustomerResponse": {
+    "required": [
+     "createdAt",
+     "email",
+     "id",
+     "kind",
+     "name"
+    ],
+    "type": "object",
+    "properties": {
+     "createdAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "email": {
+      "type": "string"
+     },
+     "id": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "COMPANY",
+       "PERSON"
+      ]
+     },
+     "name": {
+      "type": "string"
+     },
+     "notes": {
+      "type": "string",
+      "nullable": true
+     },
+     "town": {
+      "type": "string",
+      "nullable": true
+     }
+    }
+   },
+   "DashboardResponse": {
+    "required": [
+     "fleet",
+     "fleetUtilisationPct",
+     "itemsOutToday",
+     "next7Days",
+     "overdue",
+     "overdueReturns",
+     "pickupsToday",
+     "returnsDueToday",
+     "revenuePerWeek",
+     "today",
+     "utilisation",
+     "utilisationDays"
+    ],
+    "type": "object",
+    "properties": {
+     "fleet": {
+      "$ref": "#/components/schemas/Fleet"
+     },
+     "fleetUtilisationPct": {
+      "type": "number",
+      "format": "double"
+     },
+     "itemsOutToday": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "next7Days": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/DayAgenda"
+      }
+     },
+     "overdue": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/OverdueRental"
+      }
+     },
+     "overdueReturns": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "pickupsToday": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "returnsDueToday": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "revenuePerWeek": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/WeekRevenue"
+      }
+     },
+     "today": {
+      "type": "string",
+      "format": "date"
+     },
+     "utilisation": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/CategoryUtilisation"
+      }
+     },
+     "utilisationDays": {
+      "type": "integer",
+      "format": "int32"
+     }
+    }
+   },
+   "DayAgenda": {
+    "required": [
+     "date",
+     "pickups",
+     "returns"
+    ],
+    "type": "object",
+    "properties": {
+     "date": {
+      "type": "string",
+      "format": "date"
+     },
+     "pickups": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/AgendaEntry"
+      }
+     },
+     "returns": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/AgendaEntry"
+      }
+     }
+    }
+   },
+   "ExportResponse": {
+    "required": [
+     "audit",
+     "customers",
+     "exportedAt",
+     "invoiceLines",
+     "items",
+     "rentals",
+     "today",
+     "users"
+    ],
+    "type": "object",
+    "properties": {
+     "audit": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/AuditEntryResponse"
+      }
+     },
+     "customers": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/CustomerResponse"
+      }
+     },
+     "exportedAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "invoiceLines": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/InvoiceLineResponse"
+      }
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ItemResponse"
+      }
+     },
+     "rentals": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/RentalResponse"
+      }
+     },
+     "today": {
+      "type": "string",
+      "format": "date"
+     },
+     "users": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/UserResponse"
+      }
+     }
+    }
+   },
+   "FieldProblem": {
+    "required": [
+     "field",
+     "message"
+    ],
+    "type": "object",
+    "properties": {
+     "field": {
+      "type": "string"
+     },
+     "message": {
+      "type": "string"
+     }
+    }
+   },
+   "Fleet": {
+    "required": [
+     "available",
+     "inRepair",
+     "rented",
+     "total"
+    ],
+    "type": "object",
+    "properties": {
+     "available": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "inRepair": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "rented": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "total": {
+      "type": "integer",
+      "format": "int64"
+     }
+    }
+   },
+   "Holder": {
+    "required": [
+     "customerName",
+     "endDate",
+     "rentalId",
+     "startDate",
+     "status"
+    ],
+    "type": "object",
+    "properties": {
+     "customerName": {
+      "type": "string"
+     },
+     "endDate": {
+      "type": "string",
+      "format": "date"
+     },
+     "rentalId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "startDate": {
+      "type": "string",
+      "format": "date"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "RESERVED",
+       "ACTIVE",
+       "RETURNED",
+       "CANCELLED"
+      ]
+     }
+    },
+    "description": "The rental that holds the item on one of the days",
+    "nullable": true
+   },
+   "InvoiceLineResponse": {
+    "required": [
+     "amount",
+     "customerId",
+     "customerName",
+     "dailyRate",
+     "days",
+     "endDate",
+     "id",
+     "itemName",
+     "lateDays",
+     "lateFee",
+     "rentalId",
+     "serialNumber",
+     "startDate",
+     "status",
+     "total"
+    ],
+    "type": "object",
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "customerId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "customerName": {
+      "type": "string"
+     },
+     "dailyRate": {
+      "type": "number"
+     },
+     "days": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "endDate": {
+      "type": "string",
+      "format": "date"
+     },
+     "id": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "issuedOn": {
+      "type": "string",
+      "format": "date",
+      "nullable": true
+     },
+     "itemName": {
+      "type": "string"
+     },
+     "lateDays": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "lateFee": {
+      "type": "number"
+     },
+     "rentalId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "serialNumber": {
+      "type": "string"
+     },
+     "startDate": {
+      "type": "string",
+      "format": "date"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "OPEN",
+       "FINAL",
+       "VOID"
+      ]
+     },
+     "total": {
+      "type": "number"
+     }
+    }
+   },
+   "ItemRequest": {
+    "required": [
+     "category",
+     "condition",
+     "dailyRate",
+     "location",
+     "name",
+     "serialNumber"
+    ],
+    "type": "object",
+    "properties": {
+     "category": {
+      "type": "string",
+      "enum": [
+       "EXCAVATION",
+       "ACCESS",
+       "POWER_TOOLS",
+       "GENERATORS",
+       "COMPACTION",
+       "CONCRETE",
+       "LANDSCAPING",
+       "LIFTING"
+      ]
+     },
+     "condition": {
+      "type": "string",
+      "enum": [
+       "NEW",
+       "GOOD",
+       "FAIR",
+       "WORN",
+       "DAMAGED"
+      ]
+     },
+     "dailyRate": {
+      "maximum": 10000,
+      "exclusiveMaximum": false,
+      "minimum": 0.01,
+      "exclusiveMinimum": false,
+      "type": "number"
+     },
+     "location": {
+      "type": "string",
+      "enum": [
+       "NORTHGATE",
+       "HARBOUR_YARD",
+       "MILL_LANE"
+      ]
+     },
+     "name": {
+      "maxLength": 120,
+      "minLength": 0,
+      "type": "string"
+     },
+     "serialNumber": {
+      "maxLength": 40,
+      "minLength": 0,
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "description": "AVAILABLE or IN_REPAIR. Left out: unchanged (AVAILABLE for a new item). RENTED is set by a pick-up and cleared by a return, never by hand.",
+      "nullable": true,
+      "enum": [
+       "AVAILABLE",
+       "RENTED",
+       "IN_REPAIR"
+      ]
+     }
+    }
+   },
+   "ItemResponse": {
+    "required": [
+     "category",
+     "condition",
+     "createdAt",
+     "dailyRate",
+     "id",
+     "location",
+     "name",
+     "serialNumber",
+     "status"
+    ],
+    "type": "object",
+    "properties": {
+     "category": {
+      "type": "string",
+      "enum": [
+       "EXCAVATION",
+       "ACCESS",
+       "POWER_TOOLS",
+       "GENERATORS",
+       "COMPACTION",
+       "CONCRETE",
+       "LANDSCAPING",
+       "LIFTING"
+      ]
+     },
+     "condition": {
+      "type": "string",
+      "enum": [
+       "NEW",
+       "GOOD",
+       "FAIR",
+       "WORN",
+       "DAMAGED"
+      ]
+     },
+     "createdAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "dailyRate": {
+      "type": "number"
+     },
+     "id": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "location": {
+      "type": "string",
+      "enum": [
+       "NORTHGATE",
+       "HARBOUR_YARD",
+       "MILL_LANE"
+      ]
+     },
+     "name": {
+      "type": "string"
+     },
+     "serialNumber": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "AVAILABLE",
+       "RENTED",
+       "IN_REPAIR"
+      ]
+     }
+    }
+   },
+   "LoginRequest": {
+    "required": [
+     "password",
+     "username"
+    ],
+    "type": "object",
+    "properties": {
+     "password": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "username": {
+      "minLength": 1,
+      "type": "string"
+     }
+    }
+   },
+   "MetaResponse": {
+    "required": [
+     "categories",
+     "conditions",
+     "customerKinds",
+     "invoiceStatuses",
+     "itemStatuses",
+     "lateFeeFactor",
+     "locations",
+     "maxRentalDays",
+     "rentalStatuses",
+     "roles",
+     "today"
+    ],
+    "type": "object",
+    "properties": {
+     "categories": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Option"
+      }
+     },
+     "conditions": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Option"
+      }
+     },
+     "customerKinds": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Option"
+      }
+     },
+     "invoiceStatuses": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Option"
+      }
+     },
+     "itemStatuses": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Option"
+      }
+     },
+     "lateFeeFactor": {
+      "type": "number"
+     },
+     "locations": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Option"
+      }
+     },
+     "maxRentalDays": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "rentalStatuses": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Option"
+      }
+     },
+     "roles": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/RoleInfo"
+      }
+     },
+     "today": {
+      "type": "string",
+      "format": "date"
+     }
+    }
+   },
+   "Option": {
+    "required": [
+     "code",
+     "label"
+    ],
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string"
+     },
+     "label": {
+      "type": "string"
+     }
+    }
+   },
+   "OverdueRental": {
+    "required": [
+     "customerName",
+     "daysOverdue",
+     "dueOn",
+     "itemName",
+     "rentalId",
+     "serialNumber"
+    ],
+    "type": "object",
+    "properties": {
+     "customerName": {
+      "type": "string"
+     },
+     "daysOverdue": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "dueOn": {
+      "type": "string",
+      "format": "date"
+     },
+     "itemName": {
+      "type": "string"
+     },
+     "rentalId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "serialNumber": {
+      "type": "string"
+     }
+    }
+   },
+   "PageResponseAuditEntryResponse": {
+    "required": [
+     "items",
+     "page",
+     "size",
+     "totalItems",
+     "totalPages"
+    ],
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/AuditEntryResponse"
+      }
+     },
+     "page": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "size": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "totalItems": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "totalPages": {
+      "type": "integer",
+      "format": "int32"
+     }
+    }
+   },
+   "PageResponseAvailabilityResponse": {
+    "required": [
+     "items",
+     "page",
+     "size",
+     "totalItems",
+     "totalPages"
+    ],
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/AvailabilityResponse"
+      }
+     },
+     "page": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "size": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "totalItems": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "totalPages": {
+      "type": "integer",
+      "format": "int32"
+     }
+    }
+   },
+   "PageResponseCustomerResponse": {
+    "required": [
+     "items",
+     "page",
+     "size",
+     "totalItems",
+     "totalPages"
+    ],
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/CustomerResponse"
+      }
+     },
+     "page": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "size": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "totalItems": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "totalPages": {
+      "type": "integer",
+      "format": "int32"
+     }
+    }
+   },
+   "PageResponseInvoiceLineResponse": {
+    "required": [
+     "items",
+     "page",
+     "size",
+     "totalItems",
+     "totalPages"
+    ],
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/InvoiceLineResponse"
+      }
+     },
+     "page": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "size": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "totalItems": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "totalPages": {
+      "type": "integer",
+      "format": "int32"
+     }
+    }
+   },
+   "PageResponseItemResponse": {
+    "required": [
+     "items",
+     "page",
+     "size",
+     "totalItems",
+     "totalPages"
+    ],
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ItemResponse"
+      }
+     },
+     "page": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "size": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "totalItems": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "totalPages": {
+      "type": "integer",
+      "format": "int32"
+     }
+    }
+   },
+   "PageResponseRentalResponse": {
+    "required": [
+     "items",
+     "page",
+     "size",
+     "totalItems",
+     "totalPages"
+    ],
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/RentalResponse"
+      }
+     },
+     "page": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "size": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "totalItems": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "totalPages": {
+      "type": "integer",
+      "format": "int32"
+     }
+    }
+   },
+   "PageResponseUserResponse": {
+    "required": [
+     "items",
+     "page",
+     "size",
+     "totalItems",
+     "totalPages"
+    ],
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/UserResponse"
+      }
+     },
+     "page": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "size": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "totalItems": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "totalPages": {
+      "type": "integer",
+      "format": "int32"
+     }
+    }
+   },
+   "RentalRequest": {
+    "required": [
+     "customerId",
+     "deposit",
+     "endDate",
+     "itemId",
+     "startDate"
+    ],
+    "type": "object",
+    "properties": {
+     "customerId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "deposit": {
+      "maximum": 100000,
+      "exclusiveMaximum": false,
+      "minimum": 0,
+      "exclusiveMinimum": false,
+      "type": "number"
+     },
+     "endDate": {
+      "type": "string",
+      "description": "The last day of the rental, included",
+      "format": "date"
+     },
+     "itemId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "notes": {
+      "maxLength": 500,
+      "minLength": 0,
+      "type": "string",
+      "nullable": true
+     },
+     "startDate": {
+      "type": "string",
+      "format": "date"
+     }
+    }
+   },
+   "RentalResponse": {
+    "required": [
+     "amount",
+     "createdAt",
+     "createdBy",
+     "customerId",
+     "customerName",
+     "dailyRate",
+     "days",
+     "deposit",
+     "endDate",
+     "id",
+     "itemId",
+     "itemName",
+     "lateDays",
+     "lateFee",
+     "overdue",
+     "serialNumber",
+     "startDate",
+     "status",
+     "total"
+    ],
+    "type": "object",
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "createdAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "createdBy": {
+      "type": "string"
+     },
+     "customerId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "customerName": {
+      "type": "string"
+     },
+     "dailyRate": {
+      "type": "number"
+     },
+     "days": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "deposit": {
+      "type": "number"
+     },
+     "endDate": {
+      "type": "string",
+      "format": "date"
+     },
+     "id": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "itemId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "itemName": {
+      "type": "string"
+     },
+     "lateDays": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "lateFee": {
+      "type": "number"
+     },
+     "notes": {
+      "type": "string",
+      "nullable": true
+     },
+     "overdue": {
+      "type": "boolean",
+      "description": "Out, and the return date has passed"
+     },
+     "pickedUpOn": {
+      "type": "string",
+      "format": "date",
+      "nullable": true
+     },
+     "returnCondition": {
+      "type": "string",
+      "nullable": true,
+      "enum": [
+       "NEW",
+       "GOOD",
+       "FAIR",
+       "WORN",
+       "DAMAGED"
+      ]
+     },
+     "returnedOn": {
+      "type": "string",
+      "format": "date",
+      "nullable": true
+     },
+     "serialNumber": {
+      "type": "string"
+     },
+     "startDate": {
+      "type": "string",
+      "format": "date"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "RESERVED",
+       "ACTIVE",
+       "RETURNED",
+       "CANCELLED"
+      ]
+     },
+     "total": {
+      "type": "number"
+     }
+    }
+   },
+   "RentalUpdateRequest": {
+    "required": [
+     "deposit",
+     "endDate",
+     "startDate"
+    ],
+    "type": "object",
+    "properties": {
+     "deposit": {
+      "maximum": 100000,
+      "exclusiveMaximum": false,
+      "minimum": 0,
+      "exclusiveMinimum": false,
+      "type": "number"
+     },
+     "endDate": {
+      "type": "string",
+      "format": "date"
+     },
+     "notes": {
+      "maxLength": 500,
+      "minLength": 0,
+      "type": "string",
+      "nullable": true
+     },
+     "startDate": {
+      "type": "string",
+      "format": "date"
+     }
+    }
+   },
+   "ReturnRequest": {
+    "required": [
+     "condition"
+    ],
+    "type": "object",
+    "properties": {
+     "condition": {
+      "type": "string",
+      "description": "GOOD, FAIR, WORN or DAMAGED. DAMAGED sends the item to repair",
+      "enum": [
+       "NEW",
+       "GOOD",
+       "FAIR",
+       "WORN",
+       "DAMAGED"
+      ]
+     },
+     "notes": {
+      "maxLength": 500,
+      "minLength": 0,
+      "type": "string",
+      "description": "Left out: the notes stay",
+      "nullable": true
+     },
+     "returnedOn": {
+      "type": "string",
+      "description": "The day the item came back. Left out: today",
+      "format": "date",
+      "nullable": true
+     }
+    }
+   },
+   "RoleInfo": {
+    "required": [
+     "label",
+     "permissions",
+     "role"
+    ],
+    "type": "object",
+    "properties": {
+     "label": {
+      "type": "string"
+     },
+     "permissions": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "ADMIN",
+       "STAFF",
+       "VIEWER"
+      ]
+     }
+    }
+   },
+   "SessionUser": {
+    "required": [
+     "displayName",
+     "permissions",
+     "role",
+     "username"
+    ],
+    "type": "object",
+    "properties": {
+     "displayName": {
+      "type": "string"
+     },
+     "permissions": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "ADMIN",
+       "STAFF",
+       "VIEWER"
+      ]
+     },
+     "username": {
+      "type": "string"
+     }
+    }
+   },
+   "TokenResponse": {
+    "required": [
+     "expiresAt",
+     "token",
+     "user"
+    ],
+    "type": "object",
+    "properties": {
+     "expiresAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "token": {
+      "type": "string"
+     },
+     "user": {
+      "$ref": "#/components/schemas/SessionUser"
+     }
+    }
+   },
+   "UserCreateRequest": {
+    "required": [
+     "displayName",
+     "password",
+     "role",
+     "username"
+    ],
+    "type": "object",
+    "properties": {
+     "displayName": {
+      "maxLength": 80,
+      "minLength": 0,
+      "type": "string"
+     },
+     "password": {
+      "type": "string",
+      "format": "password",
+      "minLength": 1,
+      "pattern": "^$|^.{8,72}$"
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "ADMIN",
+       "STAFF",
+       "VIEWER"
+      ]
+     },
+     "username": {
+      "minLength": 1,
+      "pattern": "^$|^[a-z0-9][a-z0-9.-]{2,31}$",
+      "type": "string"
+     }
+    }
+   },
+   "UserResponse": {
+    "required": [
+     "active",
+     "createdAt",
+     "displayName",
+     "id",
+     "role",
+     "username"
+    ],
+    "type": "object",
+    "properties": {
+     "active": {
+      "type": "boolean"
+     },
+     "createdAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "displayName": {
+      "type": "string"
+     },
+     "id": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "ADMIN",
+       "STAFF",
+       "VIEWER"
+      ]
+     },
+     "username": {
+      "type": "string"
+     }
+    }
+   },
+   "UserUpdateRequest": {
+    "required": [
+     "active",
+     "displayName",
+     "role"
+    ],
+    "type": "object",
+    "properties": {
+     "active": {
+      "type": "boolean"
+     },
+     "displayName": {
+      "maxLength": 80,
+      "minLength": 0,
+      "type": "string"
+     },
+     "password": {
+      "type": "string",
+      "format": "password",
+      "description": "Leave out to keep the password",
+      "nullable": true,
+      "pattern": "^$|^.{8,72}$"
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "ADMIN",
+       "STAFF",
+       "VIEWER"
+      ]
+     }
+    }
+   },
+   "WeekRevenue": {
+    "required": [
+     "invoices",
+     "revenue",
+     "weekStart"
+    ],
+    "type": "object",
+    "properties": {
+     "invoices": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "revenue": {
+      "type": "number"
+     },
+     "weekStart": {
+      "type": "string",
+      "format": "date"
+     }
+    }
+   }
+  },
+  "securitySchemes": {
+   "bearer-jwt": {
+    "bearerFormat": "JWT",
+    "scheme": "bearer",
+    "type": "http"
+   }
+  }
+ }
+}
